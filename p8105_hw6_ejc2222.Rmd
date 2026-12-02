@@ -1,0 +1,65 @@
+---
+title: "p8105_hw6_ejc2222"
+output: github_document
+date: "2026-12-02"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(p8105.datasets)
+library(tidyverse)
+library(dplyr)
+library(haven)
+```
+
+## Problem 1
+
+```{r}
+homicide_df =
+  read_csv("data/homicide_data.csv") |>
+  mutate(
+    city_state = str_c(city, ", ", state),
+    resolved = as.numeric(disposition == "Closed by arrest"),
+    victim_age = as.numeric(victim_age)
+    ) |>
+  filter(!city_state %in% c("Dallas, TX", "Phoenix, AZ", "Kansas City, MO", "Tulsa, AL"),
+         victim_race %in% c("Black", "White"))
+```
+
+```{r}
+baltimore_glm = homicide_df |>
+  filter(city_state == "Baltimore, MD") |>
+  glm(resolved ~ victim_age + victim_sex + victim_race, data = _, family = binomial())
+
+baltimore_glm |>
+  broom::tidy(conf.int = TRUE, exponentiate = TRUE) |>
+  filter(term == "victim_sexMale") |>
+  select(term, estimate, conf.low, conf.high) |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+city_or_df = homicide_df |> 
+  nest(data = -city_state) |>
+  mutate(models = map(data, \(df) glm(resolved ~ victim_age + victim_sex + victim_race,
+                                      data = df,
+                                      family = binomial())),
+         results = map(models, \(m) broom::tidy(m, conf.int = TRUE, exponentiate = TRUE))) |>
+  select(city_state, results) |> 
+  unnest(results) |>
+  filter(term == "victim_sexMale")
+```
+
+```{r, fig.height = 9, fig.width = 8}
+city_or_df |>
+  mutate(city_state = fct_reorder(city_state, estimate)) |>
+  ggplot(aes(x = estimate, y = city_state)) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high)) +
+  geom_point() + 
+  geom_vline(xintercept = 1, linetype = "dashed") +
+  labs(
+    title = "Adjusted Odds of Solving Homicides, Male vs. Female Victims, by City",
+    x = "Adjusted odds ratio (95% CI)",
+    y = "City")
+```
