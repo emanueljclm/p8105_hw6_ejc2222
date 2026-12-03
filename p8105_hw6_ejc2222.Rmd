@@ -19,6 +19,8 @@ theme_set(theme_minimal())
 
 ## Problem 1
 
+### Resolving Homicide Cases Among Male and Female Vicims in the U.S.
+
 ```{r}
 homicide_df =
   read_csv("data/homicide_data.csv") |>
@@ -69,6 +71,8 @@ city_or_df |>
 ```
 
 ## Problem #2
+
+### Bootstrapping Central Park Weather Data
 
 ```{r}
 data("weather_df")
@@ -144,6 +148,8 @@ ratio_df |>
 ```
 
 ## Problem 3
+
+### Regression Models on Birthweight and Parental Characteristics
 
 ```{r}
 birthweight_df =
