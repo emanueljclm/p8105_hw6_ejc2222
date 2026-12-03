@@ -11,6 +11,8 @@ library(p8105.datasets)
 library(tidyverse)
 library(dplyr)
 library(haven)
+library(modelr)
+library(mgcv)
 ```
 
 ## Problem 1
@@ -62,4 +64,79 @@ city_or_df |>
     title = "Adjusted Odds of Solving Homicides, Male vs. Female Victims, by City",
     x = "Adjusted odds ratio (95% CI)",
     y = "City")
+```
+
+## Problem #2
+
+```{r}
+data("weather_df")
+
+set.seed(1236)
+
+central_park_df =
+  weather_df |>
+  filter(name == "CentralPark_NY")
+
+boot_df =
+  central_park_df |>
+  modelr::bootstrap(n = 5000) |>
+  mutate(
+    model_fit = map(strap, \(df) lm(tmax ~ tmin + prcp, data = df)),
+    glance = map(model_fit, broom::glance),
+    results = map(model_fit, broom::tidy)
+  )
+```
+
+```{r}
+rsquared_df =
+  boot_df |>
+  select(.id, glance) |>
+  unnest(glance) |>
+  select(.id, r.squared)
+
+rsquared_df |>
+  ggplot(aes(x = r.squared)) +
+  geom_density() +
+  labs(
+    title = "Bootstrap Distribution of r̂² (5,000 samples)",
+    subtitle = "Linear model of tmax on tmin and prcp, Central Park",
+    x = "r̂²",
+    y = "Density"
+  )
+  
+rsquared_df |>
+  summarize(
+    mean_rsquared = mean(r.squared),
+    ci_lb = quantile(r.squared, 0.025),
+    ci_ub = quantile(r.squared, 0.975)
+  )
+```
+  
+```{r} 
+ratio_df =
+  boot_df |>
+  unnest(results) |>
+  filter(term %in% c("tmin", "prcp")) |>
+  select(.id, term, estimate) |>
+  pivot_wider(
+    names_from = term,
+    values_from = estimate) |>
+  mutate(ratio = tmin / prcp)
+
+ratio_df |>
+  ggplot(aes(x = ratio)) +
+  geom_density() +
+  labs(
+    title = "Bootstrap Distribution of β̂1 / β̂2 (5,000 samples)",
+    subtitle = "Linear model of tmax on tmin and prcp, Central Park",
+    x = "β̂1 / β̂2 (tmin coefficient ÷ prcp coefficient)",
+    y = "Density"
+  )
+  
+ratio_df |>
+  summarize(
+    mean_ratio = mean(ratio),
+    ci_lb = quantile(ratio, 0.025),
+    ci_ub = quantile(ratio, 0.975)
+  )
 ```
