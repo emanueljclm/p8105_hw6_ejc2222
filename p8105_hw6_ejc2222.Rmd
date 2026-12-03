@@ -13,6 +13,8 @@ library(dplyr)
 library(haven)
 library(modelr)
 library(mgcv)
+
+theme_set(theme_minimal())
 ```
 
 ## Problem 1
@@ -169,8 +171,9 @@ birthweight_df |>
   modelr::add_residuals(fit) |>
   modelr::add_predictions(fit) |>
   ggplot(aes(x = pred, y = resid)) +
-  geom_point(alpha = 0.3) +
-  geom_hline(yintercept = 0) +
+  geom_smooth(se = FALSE) +
+  geom_point(alpha = 0.25, size = 1) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
   labs(
     title = "Residuals vs. Fitted Values",
     subtitle = "Birthweight model on gestational age & maternal characteristics",
