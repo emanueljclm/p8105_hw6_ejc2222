@@ -70,6 +70,19 @@ city_or_df |>
     y = "City")
 ```
 
+```{r}
+max_city = city_or_df |> slice_max(estimate, n = 1, with_ties = FALSE)
+min_city = city_or_df |> slice_min(estimate, n = 1, with_ties = FALSE)
+n_below_1 = city_or_df |> filter(estimate < 1) |> nrow()
+n_sig_below_1 = city_or_df |> filter(conf.high < 1) |> nrow()
+```
+
+The plot shows adjusted odds ratios (ORs) comparing the odds of a homicide being solved (closed by arrest) for male victims versus female victims in `r nrow(city_or_df)` U.S. cities, adjusting for victim age and race. Cities are ordered by estimated OR.
+
+`r max_city$city_state` has the highest estimate: holding victim age and race constant, the odds of a homicide being solved for male victims are `r round(max_city$estimate, 2)` times the odds for female victims. However, its 95% CI (`r round(max_city$conf.low, 2)` to `r round(max_city$conf.high, 2)`) includes 1, so this difference is not statistically significant. `r min_city$city_state` has the lowest estimate: the odds of a homicide being solved for male victims are `r round(min_city$estimate, 2)` times the odds for female victims (95% CI: `r round(min_city$conf.low, 2)` to `r round(min_city$conf.high, 2)`). Because this interval excludes 1, the difference is statistically significant.
+
+More broadly, `r n_below_1` of the `r nrow(city_or_df)` cities have an OR below 1, so in most cities homicides with male victims are less likely to be solved than those with female victims. In `r n_sig_below_1` cities, the entire 95% CI falls below 1. No city's interval falls entirely above 1. The cities with ORs above 1 (Albuquerque, Stockton, and Fresno) all have wide intervals, likely because they have relatively few homicides with female victims.
+
 ## Problem #2
 
 ### Bootstrapping Central Park Weather Data
@@ -79,9 +92,7 @@ data("weather_df")
 
 set.seed(1236)
 
-central_park_df =
-  weather_df |>
-  filter(name == "CentralPark_NY")
+central_park_df = weather_df
 
 boot_df =
   central_park_df |>
